@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="ErgoCampo">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16233a">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.png">
+<title>ErgoCampo · Conforto Ambiental (NR-17)</title>
+<script src="jspdf.umd.min.js"></script>
+<script src="ec-core.js"></script>
+<style>
+  :root{
+    --tinta:#16233a;--tinta2:#2e4b6b;--aco:#5b6b7f;--linha:#d5dbe3;
+    --papel:#f6f7f9;--branco:#ffffff;--amarelo:#fdf4d8;--amarelo-b:#e8c85a;
+    --verde:#0f7a4d;--verde-bg:#e6f3ec;--vermelho:#b4232a;--vermelho-bg:#fbeaea;
+    --texto:#1b2431;--suave:#61707f;--r:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;-webkit-text-size-adjust:100%}
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+  header.top{background:var(--tinta);color:#fff;padding:20px 16px;margin-bottom:20px;border-bottom:3px solid var(--amarelo-b)}
+  header.top .inner{max-width:760px;margin:0 auto}
+  .brand{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#a9bdd4;font-weight:600}
+  header.top h1{font-size:20px;font-weight:600;margin-top:2px}
+  header.top p{font-size:13px;color:#c3d1e2;margin-top:3px}
+
+  section.card{background:var(--branco);border:1px solid var(--linha);border-radius:var(--r);padding:18px;margin-bottom:16px}
+  .step{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .step .n{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--tinta);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+  .step h2{font-size:16px;font-weight:600;color:var(--tinta)}
+  .step .ico{flex:0 0 auto;width:26px;height:26px;border-radius:7px;background:var(--tinta);color:var(--amarelo-b);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+  .hint{font-size:12.5px;color:var(--suave);margin:-6px 0 12px 36px}
+
+  label.f{display:block;font-size:12.5px;font-weight:600;color:var(--tinta2);margin:10px 0 4px}
+  input[type=text],input[type=number],select,textarea{width:100%;font-size:15px;font-family:inherit;color:var(--texto);padding:9px 11px;border:1px solid var(--linha);border-radius:8px;background:var(--branco)}
+  input.num{background:var(--amarelo);border-color:var(--amarelo-b)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--tinta2);outline-offset:0;border-color:var(--tinta2)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+
+  .aviso-escopo{background:#eef3fa;border:1px solid var(--linha);border-left:4px solid var(--tinta2);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--tinta2);line-height:1.5;margin-bottom:16px}
+  .aviso-escopo b{color:var(--tinta)}
+
+  .prelim-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha);font-size:13.5px}
+  .prelim-row:last-child{border-bottom:none}
+  .prelim-row .q{flex:1}
+  .toggle{display:flex;border:1px solid var(--linha);border-radius:7px;overflow:hidden;flex:0 0 auto}
+  .toggle button{border:none;background:var(--branco);padding:6px 14px;font-size:12.5px;font-weight:600;color:var(--suave);cursor:pointer;font-family:inherit}
+  .toggle button.on-s{background:var(--verde);color:#fff}
+  .toggle button.on-n{background:var(--aco);color:#fff}
+
+  .modelo-desc{font-size:12.5px;color:var(--suave);background:var(--papel);border-radius:8px;padding:10px 12px;margin-top:10px;line-height:1.5}
+
+  .imed{background:var(--tinta);color:#fff;border-radius:var(--r);padding:16px;text-align:center;margin-top:12px}
+  .imed .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a9bdd4}
+  .imed .val{font-size:30px;font-weight:700;margin-top:2px}
+  .imed .val small{font-size:15px;font-weight:600;color:#c3d1e2}
+
+  .manual-row{padding:11px 0;border-bottom:1px solid var(--linha)}
+  .manual-row:last-child{border:none}
+  .manual-row .mq{font-size:13px;margin-bottom:7px}
+  .tri{display:flex;gap:6px;flex-wrap:wrap}
+  .tri button{border:1px solid var(--linha);background:var(--branco);padding:6px 12px;border-radius:7px;font-size:12px;font-weight:600;color:var(--suave);cursor:pointer;font-family:inherit;flex:1;min-width:74px}
+  .tri button.on-ok{background:var(--verde);color:#fff;border-color:var(--verde)}
+  .tri button.on-no{background:var(--vermelho);color:#fff;border-color:var(--vermelho)}
+  .tri button.on-na{background:var(--aco);color:#fff;border-color:var(--aco)}
+
+  .badge{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap;display:inline-block}
+  .b-ok{background:var(--verde-bg);color:var(--verde)}
+  .b-no{background:var(--vermelho-bg);color:var(--vermelho)}
+  .b-na{background:var(--papel);color:var(--suave)}
+  .b-pi{background:#FFF2CC;color:#7F6000}
+  .sub-veredito.pi{background:#FFF2CC;color:#7F6000}
+  .veredito.pi{background:#FFF6DC;border-color:#d8c063}
+  .veredito.pi .r{color:#7F6000}
+
+  .sub-veredito{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:600;background:var(--papel)}
+  .sub-veredito.ok{background:var(--verde-bg);color:var(--verde)}
+  .sub-veredito.no{background:var(--vermelho-bg);color:var(--vermelho)}
+
+  .veredito{border-radius:var(--r);padding:18px;text-align:center;margin-top:8px;border:2px solid var(--linha);background:var(--papel)}
+  .veredito.ok{background:var(--verde-bg);border-color:var(--verde)}
+  .veredito.no{background:var(--vermelho-bg);border-color:var(--vermelho)}
+  .veredito .t{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--suave)}
+  .veredito .r{font-size:24px;font-weight:700;margin-top:4px;color:var(--suave)}
+  .veredito.ok .r{color:var(--verde)}
+  .veredito.no .r{color:var(--vermelho)}
+  .veredito .sub{font-size:12.5px;color:var(--suave);margin-top:6px;line-height:1.4}
+
+  .ref-linha{background:var(--papel);border:1px solid var(--linha);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:12.5px;color:var(--tinta2);display:flex;gap:8px;align-items:flex-start}
+  .ref-linha input{width:18px;height:18px;flex:0 0 auto;margin-top:1px;accent-color:var(--tinta)}
+
+  .actions{position:sticky;bottom:0;background:var(--papel);padding:14px 0;margin-top:8px}
+  .btn-pdf{width:100%;background:var(--tinta);color:#fff;border:none;padding:15px;border-radius:var(--r);font-size:16px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn-pdf:active{background:var(--tinta2)}
+  .btn-ghost{width:100%;background:none;border:1px solid var(--linha);color:var(--suave);padding:10px;border-radius:8px;font-size:13px;margin-top:8px;cursor:pointer;font-family:inherit}
+  .foot{font-size:11.5px;color:var(--suave);text-align:center;margin-top:20px;line-height:1.6}
+  .draft{display:inline-block;background:var(--amarelo);color:#7a5c00;border:1px solid var(--amarelo-b);border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:2px 10px}
+</style>
+</head>
+<body>
+<a href="index.html" style="display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0f1a2e;color:#e8c85a;text-decoration:none;font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;padding:9px 16px;letter-spacing:.02em;border-bottom:1px solid rgba(255,255,255,.10)"><span style="font-size:15px;line-height:1">‹</span> Menu ErgoCampo</a>
+<header class="top">
+  <div class="inner">
+    <div class="brand">ErgoCampo</div>
+    <div style="display:flex;align-items:center;gap:12px"><img src="img/conforto.webp" data-alt="conforto.webp" onerror="ecImgAlt(this,'gap')" style="width:48px;height:48px;border-radius:11px;object-fit:cover;flex:0 0 auto;background:#0a1420"><div style="min-width:0"><h1>Conforto Ambiental &middot; Calor e Ruído</h1>
+    <p>Conforto térmico e acústico conforme NR-17 (item 17.8.4) · gera laudo em PDF</p></div></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="aviso-escopo">
+    <b>Escopo: CONFORTO (NR-17), não insalubridade.</b> Aqui avalia-se conforto térmico e acústico do posto.
+    Exposição a calor como agente insalubre (IBUTG / NHO 06) e ruído como agente insalubre (dose / NHO 01)
+    seguem a NR-15 e não entram neste laudo.
+  </div>
+
+  <!-- 1 IDENTIFICACAO -->
+  <section class="card">
+    <div class="step"><div class="n">1</div><h2>Identificação</h2></div>
+    <div class="grid2">
+      <div><label class="f">Empresa</label><input type="text" id="empresa"></div>
+      <div><label class="f">CNPJ</label><input type="text" id="cnpj"></div>
+    </div>
+    <label class="f">Setor / posto avaliado</label><input type="text" id="setor">
+    <label class="f">Atividade principal do posto</label><input type="text" id="atividade">
+    <div class="grid2">
+      <div><label class="f">Data</label><input type="text" id="data" placeholder="__/__/____"></div>
+      <div><label class="f">Período</label>
+        <select id="periodo"><option>Diurno</option><option>Noturno</option></select>
+      </div>
+    </div>
+    <div class="grid2">
+      <div><label class="f">Responsável técnico</label><input type="text" id="resp"></div>
+      <div><label class="f">Registro profissional</label><input type="text" id="registro"></div>
+    </div>
+    <label class="f">Termo-higrômetro / anemômetro (marca/modelo · certif.)</label><input type="text" id="equipT" placeholder="Ex.: Instrutherm HT-4000 · cert. 12345">
+    <label class="f">Decibelímetro (marca/modelo · certif.)</label><input type="text" id="equipR" placeholder="Ex.: Instrutherm DEC-490 · cert. 67890">
+  </section>
+
+  <!-- 2 CALOR -->
+  <section class="card">
+    <div class="step"><div class="ico">🌡</div><h2>Conforto térmico (calor)</h2></div>
+    <div class="hint">NR-17, itens 17.8.4.2 e 17.8.4.2.1.</div>
+
+    <div class="prelim-row">
+      <div class="q"><b>O ambiente é climatizado?</b><br><span style="color:var(--suave);font-size:12px">Ar-condicionado / sistema de climatização artificial.</span></div>
+      <div class="toggle" id="tgClima">
+        <button type="button" onclick="setClima(true)">Sim</button>
+        <button type="button" onclick="setClima(false)">Não</button>
+      </div>
+    </div>
+
+    <!-- CLIMATIZADO -->
+    <div id="blocoClima" style="display:none">
+      <label class="f">Temperatura do ar medida (°C)</label>
+      <input type="number" step="0.1" class="num" id="tempAr" oninput="recalc()" placeholder="Ex.: 22.5">
+      <div class="modelo-desc">Faixa de conforto para ambientes climatizados: <b>18 °C a 25 °C</b> (17.8.4.2). Fora dessa faixa, não conforme. <b>Este é o único número obrigatório da NR-17 no calor.</b></div>
+
+      <label class="f">Umidade relativa medida (%)</label>
+      <input type="number" step="1" class="num" id="umidPct" oninput="recalc()" placeholder="não medida → item fica PI">
+      <label class="f" style="margin-top:8px">Condição interna de referência (RE 09/2003, item 3.2)</label>
+      <select id="estacao" onchange="recalc()" class="num" style="width:100%">
+        <option value="verao">Verão — faixa 40% a 65%</option>
+        <option value="inverno">Inverno — faixa 35% a 65%</option>
+        <option value="arte">Ambiente de arte — 40% a 55% o ano todo</option>
+      </select>
+      <div class="modelo-desc">Referência adotada: <b>40% a 65% no verão · 35% a 65% no inverno</b> (item 3.2) — <b>RE ANVISA nº 09/2003</b> (Padrões Referenciais de Qualidade do Ar Interior em ambientes climatizados), referenciada pela NR-17, Anexo II, item 5.3. A NR-17 não fixa valor numérico, mas o item <b>17.8.4.2 exige medidas de controle da umidade</b>. Máximo de operação 65% (áreas de acesso até 70%). Abaixo da faixa: ressecamento de vias aéreas, olhos e pele. Acima de 65%: fungos, ácaros e perda de eficiência evaporativa. Classificação em regime <b>NORMATIVO</b> (sem NRO/PC): dentro da faixa → Conforme · fora → <b>NC ao 17.8.4.2 c/c RE 09/2003</b> · não medida → <b>PI</b>.</div>
+      <div id="umidStatus" style="font-size:12px;margin-top:6px;font-weight:600"></div>
+
+      <div style="margin-top:16px;border-top:1px dashed var(--linha);padding-top:12px">
+        <label class="f" style="font-size:14px"><b>Velocidade do ar</b> — 17.8.4.2 e 17.8.4.2.1</label>
+        <div class="modelo-desc">A NR-17 vigente não traz valor numérico (o 0,75 m/s era da redação revogada). O comando é o <b>17.8.4.2.1</b>: minimizar <b>correntes de ar diretas sobre os trabalhadores</b>. O parâmetro numérico vem da referência técnica adotada. A avaliação pode ser <b>qualitativa</b> (17.3.1.1 — identifica perigo, nunca declara "Conforme" contra número) ou <b>quantitativa</b>. Adotando a <b>RE ANVISA 09/2003</b> (&lt; 0,25 m/s), siga o método da sua Norma Técnica 003: anemômetro <b>a 1,50 m do piso, no espectro de ação do difusor</b>, com sensor preferencialmente de <b>fio aquecido/fio térmico</b>, faixa 0 a 10 m/s, exatidão ±0,1 m/s ±4% do valor medido e calibração anual; modo <b>velocidade em m/s</b> — nunca vazão. As alturas de 0,10/0,60/1,10 m pertencem à <b>ISO 7726</b> e valem para avaliação de conforto térmico (PMV/PPD/DR), não para a RE 09/2003 — não misture o número de uma norma com o método da outra.</div>
+        <div class="manual-row">
+          <div class="mq">Difusor/grelha posicionado sobre cabeça/tronco de trabalhador?</div>
+          <div class="tri" data-tri="difusor"><button type="button" onclick="setTri('difusor','no')">Sim</button><button type="button" onclick="setTri('difusor','ok')">Não</button></div>
+        </div>
+        <div class="manual-row">
+          <div class="mq">Há queixa de corrente de ar / desconforto (17.3.8)?</div>
+          <div class="tri" data-tri="queixa"><button type="button" onclick="setTri('queixa','no')">Sim</button><button type="button" onclick="setTri('queixa','ok')">Não</button></div>
+        </div>
+        <label class="f">Modo de avaliação</label>
+        <select id="velModo" onchange="recalc()">
+          <option value="">— escolher —</option>
+          <option value="quali">Qualitativo — inspeção e escuta (17.3.1.1)</option>
+          <option value="quant">Quantitativo — medição no posto</option>
+        </select>
+        <div id="velQuant" style="display:none">
+          <div class="grid2">
+            <div><label class="f">Referência adotada (sai no laudo)</label>
+              <select id="velRef" onchange="recalc()">
+                <option value="0.25" data-nome="RE ANVISA 09/2003">RE ANVISA 09/2003 — ≤ 0,25 m/s</option>
+                <option value="0.25" data-nome="NBR 16401-2 (verão)">NBR 16401-2 (verão) — ≤ 0,25 m/s</option>
+                <option value="0.20" data-nome="NBR 16401-2 (inverno)">NBR 16401-2 (inverno) — ≤ 0,20 m/s</option>
+              </select></div>
+            <div><label class="f">Instrumento</label>
+              <select id="velInstr" onchange="recalc()">
+                <option value="">— escolher —</option>
+                <option value="fio">Termoanemômetro de fio quente (omnidirecional)</option>
+                <option value="helice">Anemômetro de hélice / conchas</option>
+              </select></div>
+          </div>
+          <label class="f">Velocidade medida no posto (m/s) — média de 3 min</label>
+          <input type="number" step="0.01" class="num" id="velMed" oninput="recalc()" placeholder="Ex.: 0.12">
+          <div id="velTrava" style="display:none" class="modelo-desc" ></div>
+        </div>
+        <div id="velStatus" style="font-size:12.5px;margin-top:8px;font-weight:700"></div>
+      </div>
+    </div>
+
+    <!-- NAO CLIMATIZADO -->
+    <div id="blocoNat" style="display:none">
+      <div class="modelo-desc">Para ambiente <b>não climatizado</b>, a NR-17 não fixa um valor numérico de temperatura. Avalia-se a adoção de <b>medidas de controle</b> (temperatura, ventilação, umidade e correntes de ar). Registre também a temperatura medida como referência.</div>
+      <label class="f">Temperatura do ar medida (°C) — apenas registro</label>
+      <input type="number" step="0.1" class="num" id="tempNat" placeholder="Ex.: 29.0">
+      <div style="margin-top:12px">
+        <div class="manual-row">
+          <div class="mq">Medidas de controle da temperatura (ventilação/exaustão, isolamento de fontes de calor, sombreamento)</div>
+          <div class="tri" data-tri="ctlTemp"><button type="button" onclick="setTri('ctlTemp','ok')">Atende</button><button type="button" onclick="setTri('ctlTemp','no')">Não atende</button><button type="button" onclick="setTri('ctlTemp','na')">N/A</button></div>
+        </div>
+        <div class="manual-row">
+          <div class="mq">Ventilação adequada no posto de trabalho</div>
+          <div class="tri" data-tri="ctlVent"><button type="button" onclick="setTri('ctlVent','ok')">Atende</button><button type="button" onclick="setTri('ctlVent','no')">Não atende</button><button type="button" onclick="setTri('ctlVent','na')">N/A</button></div>
+        </div>
+        <div class="manual-row">
+          <div class="mq">Sem correntes de ar aplicadas diretamente sobre os trabalhadores (17.8.4.2.1)</div>
+          <div class="tri" data-tri="ctlCorr"><button type="button" onclick="setTri('ctlCorr','ok')">Atende</button><button type="button" onclick="setTri('ctlCorr','no')">Não atende</button><button type="button" onclick="setTri('ctlCorr','na')">N/A</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-veredito" id="vCalor"><span>Veredito — calor</span><span class="badge b-na">preencher</span></div>
+  </section>
+
+  <!-- 3 RUIDO -->
+  <section class="card">
+    <div class="step"><div class="ico">🔊</div><h2>Conforto acústico (ruído)</h2></div>
+    <div class="hint">NR-17, itens 17.8.4.1.1 e 17.8.4.1.2.</div>
+
+    <div class="modelo-desc">Informe abaixo o <b>valor de referência</b> de conforto acústico previsto para este tipo de ambiente na <b>norma técnica que você utiliza</b> (na edição que você possui). Se não houver referência específica, use o piso de <b>65 dB(A)</b> (NR-17, item 17.8.4.1.2). <b>Não adote tolerância sobre esse valor sem citar o dispositivo que a autorize</b> — o piso de 65 dB(A) do item 17.8.4.1.2 não comporta margem.</div>
+
+    <label class="f">Valor de referência para o ambiente — dB(A)</label>
+    <input type="number" step="0.1" class="num" id="refRuido" oninput="usar65(false);recalc()" placeholder="Selecione acima ou digite">
+    <div class="ref-linha">
+      <input type="checkbox" id="chk65" onchange="usar65(this.checked)">
+      <label for="chk65" style="cursor:pointer">Sem referência específica → usar <b>65 dB(A)</b> (item 17.8.4.1.2, "demais casos").</label>
+    </div>
+
+    <label class="f">Nível medido — LAeq, dB(A), circuito Slow</label>
+    <input type="number" step="0.1" class="num" id="medRuido" oninput="recalc()" placeholder="Ex.: 58.0">
+
+    <div class="imed" id="boxRuido" style="display:none">
+      <div class="lbl">Medido vs. referência</div>
+      <div class="val" id="valRuido">— <small></small></div>
+    </div>
+
+    <div class="sub-veredito" id="vRuido"><span>Veredito — ruído</span><span class="badge b-na">preencher</span></div>
+  </section>
+
+  <!-- 4 VEREDITO GLOBAL -->
+  <section class="card">
+    <div class="step"><div class="n">4</div><h2>Veredito de conforto</h2></div>
+    <div class="veredito" id="vGlobal">
+      <div class="t">Resultado global</div>
+      <div class="r" id="vGlobalR">Preencha os dados</div>
+      <div class="sub" id="vGlobalSub">O ambiente é conforme quando calor e ruído atendem à NR-17.</div>
+    </div>
+  </section>
+
+  <!-- INSTRUMENTOS E CERTIFICADOS (seção 5.1 da AEP) -->
+  <section class="card">
+    <div class="step"><div class="n">i</div><h2>Instrumentos e certificados (seção 5.1 da AEP)</h2></div>
+    <div class="hint">Registre modelo e nº do certificado de calibração de cada instrumento: o inventário puxa estes dados para a seção 5.1.</div>
+    <div class="grid2">
+      <div><label class="f">Medidor de nível sonoro (modelo)</label><input type="text" id="ruidoInstr" placeholder="ex.: INS-1355"></div>
+      <div><label class="f">Nº certificado de calibração (ruído)</label><input type="text" id="ruidoCert" placeholder="ex.: 171455"></div>
+      <div><label class="f">Termo-higrômetro (modelo)</label><input type="text" id="termoInstr" placeholder="modelo do instrumento"></div>
+      <div><label class="f">Nº certificado de calibração (térmico)</label><input type="text" id="termoCert" placeholder="nº do certificado"></div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="btn-pdf" onclick="gerarPDF()">Gerar laudo em PDF</button>
+    <button class="btn-ghost" onclick="limpar()">Limpar tudo</button>
+  </div>
+
+  <div class="foot">
+    <span class="draft">RASCUNHO v0.1 — em ajuste</span><br>
+    Base normativa: NR-17 (Ergonomia), item 17.8.4. Valores de referência de ruído inseridos pelo usuário conforme a norma técnica que utiliza.<br>
+    ErgoCampo — ferramenta interna de apoio técnico.
+  </div>
+</div>
+
+<script>
+/* ---------- estado ---------- */
+let climatizado = null;            // true / false / null
+const tri = {};                    // umid, corr, ctlTemp, ctlVent, ctlCorr -> 'ok'/'no'/'na'
+let ref65 = false;
+
+/* ---------- toggles ---------- */
+function setClima(v){
+  climatizado = v;
+  const tg = document.getElementById('tgClima').children;
+  tg[0].className = v ? 'on-s' : '';
+  tg[1].className = !v ? 'on-n' : '';
+  document.getElementById('blocoClima').style.display = v ? 'block' : 'none';
+  document.getElementById('blocoNat').style.display = v ? 'none' : 'block';
+  recalc();
+}
+function setTri(key,val){
+  tri[key] = val;
+  document.querySelectorAll('[data-tri="'+key+'"] button').forEach(b=>b.className='');
+  const map={ok:0,no:1,na:2};
+  const btns=document.querySelectorAll('[data-tri="'+key+'"] button');
+  btns[map[val]].className = 'on-'+val;
+  recalc();
+}
+function usar65(v){
+  ref65 = v;
+  document.getElementById('chk65').checked = v;
+  if(v){ document.getElementById('refRuido').value=''; }
+  recalc();
+}
+function selAmb(){
+  const el=document.getElementById('ambiente'); if(!el) return; const v=el.value;
+  if(v==='') return;
+  if(v==='65'){ usar65(true); return; }
+  document.getElementById('chk65').checked=false; ref65=false;
+  document.getElementById('refRuido').value=v;
+  recalc();
+}
+
+/* ---------- helpers de veredito ---------- */
+function triReprova(keys){ return keys.some(k=>tri[k]==='no'); }
+
+function setBadge(el, estado, txt){
+  const cls = estado==='ok'?'b-ok':(estado==='no'?'b-no':(estado==='pi'?'b-pi':'b-na'));
+  el.className = 'sub-veredito '+(estado==='ok'?'ok':(estado==='no'?'no':(estado==='pi'?'pi':'')));
+  el.querySelector('.badge').className='badge '+cls;
+  el.querySelector('.badge').textContent=txt;
+}
+/* UMIDADE — regime NORMATIVO (17.8.4.2 c/c RE ANVISA 09/2003): Conforme / NC / PI */
+function umidEstado(){
+  if(climatizado!==true) return {e:'na'};
+  const u=parseFloat(document.getElementById('umidPct').value);
+  if(isNaN(u)) return {e:'pi', txt:'PI — umidade não medida (pendente de caracterização)'};
+  // RE 09/2003, item 3.2: a faixa recomendável depende da condição interna de referência.
+  const est=(document.getElementById('estacao')||{}).value||'verao';
+  const F={verao:[40,65,'verão'], inverno:[35,65,'inverno'], arte:[40,55,'ambiente de arte']}[est];
+  const rot=' (faixa de '+F[0]+'% a '+F[1]+'% — condição '+F[2]+', RE 09/2003 item 3.2)';
+  if(u>=F[0]&&u<=F[1]) return {e:'ok', txt:'UR '+u+'% — Conforme'+rot};
+  return {e:'no', txt:'UR '+u+'% — NC ao 17.8.4.2 c/c RE 09/2003'+rot+': ausência/insuficiência de medida de controle da umidade'};
+}
+/* VELOCIDADE DO AR — assimetria qualitativo × quantitativo + trava de instrumento (ISO 7726) */
+function velEstado(){
+  if(climatizado!==true) return {e:'na'};
+  const modo=document.getElementById('velModo').value;
+  document.getElementById('velQuant').style.display = modo==='quant'?'block':'none';
+  const dif=tri['difusor'], qx=tri['queixa'];
+  const achado=(dif==='no'||qx==='no');           // "no" = respondeu SIM
+  if(!modo) return {e:'pi', txt:'PI — velocidade do ar sem avaliação (escolha o modo)'};
+  if(modo==='quali'){
+    if(achado) return {e:'pi', txt:'PERIGO IDENTIFICADO (17.8.4.2.1) — corrente de ar direta indicada por inspeção/queixa · encaminhar para medição com fio quente', perigo:true};
+    if(dif&&qx) return {e:'ok', txt:'Sem indícios (avaliação qualitativa, 17.3.1.1) — não é conformidade numérica', quali:true};
+    return {e:'pi', txt:'PI — responda difusor e queixa para concluir a avaliação qualitativa'};
+  }
+  // quantitativo
+  const instr=document.getElementById('velInstr').value;
+  const refSel=document.getElementById('velRef');
+  const ref=parseFloat(refSel.value); const refNome=refSel.options[refSel.selectedIndex].getAttribute('data-nome');
+  const v=parseFloat(document.getElementById('velMed').value);
+  const trava=document.getElementById('velTrava');
+  if(instr==='helice'){
+    trava.style.display='block';
+    trava.innerHTML='<b>Trava de instrumento:</b> anemômetro de hélice/conchas não atende à faixa da ISO 7726 (0,05–1,0 m/s) para zona ocupada — limiar de partida da hélice ≈ 0,3 m/s, acima da faixa de interesse, gera <b>falso negativo</b>. A classificação Conforme fica bloqueada; o item permanece PI. A hélice segue válida para medir a FONTE (saída de difusor/duto).';
+    return {e:'pi', txt:'PI — instrumento não atende à ISO 7726 para zona ocupada (medir com fio quente)'};
+  }
+  trava.style.display='none';
+  if(!instr) return {e:'pi', txt:'PI — informe o instrumento utilizado'};
+  if(isNaN(v)) return {e:'pi', txt:'PI — velocidade não medida (pendente)'};
+  if(v>ref) return {e:'no', txt:v.toFixed(2)+' m/s > '+ref.toFixed(2)+' ('+refNome+') — NC ao 17.8.4.2 c/c 17.8.4.2.1'};
+  if(dif==='no'&&qx==='no') return {e:'no', txt:v.toFixed(2)+' m/s ≤ ref., porém corrente direta caracterizada (difusor sobre o posto + queixa) — NC ao 17.8.4.2.1'};
+  return {e:'ok', txt:v.toFixed(2)+' m/s ≤ '+ref.toFixed(2)+' ('+refNome+') — Conforme'};
+}
+
+/* ---------- cálculo principal ---------- */
+function calorEstado(){
+  if(climatizado===null) return {e:'na', txt:'preencher'};
+  if(climatizado){
+    const t=parseFloat(document.getElementById('tempAr').value);
+    const u=umidEstado(), vl=velEstado();
+    if(isNaN(t)) return {e:'na', txt:'preencher'};
+    const tempOk=(t>=18&&t<=25);
+    if(!tempOk) return {e:'no', txt:'NÃO CONFORME — temperatura fora de 18–25 °C (17.8.4.2)'};
+    if(u.e==='no'||vl.e==='no') return {e:'no', txt:'NÃO CONFORME — '+(u.e==='no'?'umidade':'velocidade do ar')};
+    if(vl.perigo) return {e:'pi', txt:'PERIGO IDENTIFICADO — corrente de ar (17.8.4.2.1)'};
+    if(u.e==='pi'||vl.e==='pi') return {e:'pi', txt:'PI — pendente ('+[u.e==='pi'?'umidade':'',vl.e==='pi'?'velocidade do ar':''].filter(Boolean).join(' e ')+')'};
+    return {e:'ok', txt:'CONFORME'+(vl.quali?' (velocidade: sem indícios, qualitativa)':'')};
+  } else {
+    if(triReprova(['ctlTemp','ctlVent','ctlCorr'])) return {e:'no', txt:'NÃO CONFORME'};
+    const has = ['ctlTemp','ctlVent','ctlCorr'].some(k=>tri[k]==='ok');
+    if(has) return {e:'ok', txt:'CONFORME (controle)'};
+    return {e:'na', txt:'preencher'};
+  }
+}
+function ruidoEstado(){
+  const med=parseFloat(document.getElementById('medRuido').value);
+  const ref = ref65 ? 65 : parseFloat(document.getElementById('refRuido').value);
+  const box=document.getElementById('boxRuido');
+  if(isNaN(med)||isNaN(ref)){ box.style.display='none'; return {e:'na', txt:'preencher', ref:isNaN(ref)?null:ref}; }
+  box.style.display='block';
+  const dif=(med-ref);
+  document.getElementById('valRuido').innerHTML =
+    med.toFixed(1)+' <small>dB(A) · ref '+ref.toFixed(0)+(ref65?' (piso)':'')+
+    ' · '+(dif<=0?('folga '+Math.abs(dif).toFixed(1)):('excede '+dif.toFixed(1)))+' dB</small>';
+  if(med<=ref) return {e:'ok', txt:'CONFORME', ref:ref};
+  return {e:'no', txt:'NÃO CONFORME', ref:ref};
+}
+
+function recalc(){
+  const uE=umidEstado(); const us=document.getElementById('umidStatus');
+  if(us){ us.textContent=(uE.txt||''); us.style.color=uE.e==='ok'?'var(--verde)':(uE.e==='no'?'var(--vermelho)':'#7F6000'); }
+  const vE=velEstado(); const vs=document.getElementById('velStatus');
+  if(vs){ vs.textContent=(vE.txt||''); vs.style.color=vE.e==='ok'?'var(--verde)':(vE.e==='no'?'var(--vermelho)':'#7F6000'); }
+  const c=calorEstado();
+  const r=ruidoEstado();
+  setBadge(document.getElementById('vCalor'), c.e, c.txt);
+  setBadge(document.getElementById('vRuido'), r.e, r.txt);
+
+  const box=document.getElementById('vGlobal');
+  const rEl=document.getElementById('vGlobalR');
+  const sub=document.getElementById('vGlobalSub');
+
+  if(c.e==='na' || r.e==='na'){
+    box.className='veredito';
+    rEl.textContent='Preencha os dados';
+    sub.textContent='O ambiente é conforme quando calor e ruído atendem à NR-17.';
+    return c;
+  }
+  if(c.e==='no' || r.e==='no'){
+    box.className='veredito no';
+    rEl.textContent='NÃO CONFORME';
+    const quais=[]; if(c.e==='no')quais.push('calor'); if(r.e==='no')quais.push('ruído');
+    sub.textContent='Não atende ao conforto de: '+quais.join(' e ')+'. Requer medidas corretivas.';
+  } else if(c.e==='pi'){
+    box.className='veredito pi';
+    rEl.textContent='PENDENTE (PI)';
+    sub.textContent='Itens não caracterizados ou perigo identificado — não se classifica como aceitável o que não foi medido. '+c.txt;
+  } else {
+    box.className='veredito ok';
+    rEl.textContent='CONFORME';
+    sub.textContent='Calor e ruído dentro dos parâmetros de conforto da NR-17.';
+  }
+}
+
+/* ---------- PDF ---------- */
+function val(id){ const v=(document.getElementById(id)||{}).value; return (v&&v.trim())?v.trim():'—'; }
+function sane(s){ return (s||'').normalize('NFC'); }
+function triTxt(k){ return tri[k]==='ok'?'Atende':(tri[k]==='no'?'Não atende':(tri[k]==='na'?'N/A':'—')); }
+
+function gerarPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc=new jsPDF('p','mm','a4');
+  const W=210, M=16; let y=0;
+  const c=calorEstado(), r=ruidoEstado();
+
+  function checkPage(){ if(y>272){ doc.addPage(); y=22; } }
+  function secTitle(t){
+    y+=4; checkPage();
+    doc.setFillColor(22,35,58); doc.rect(M,y,W-2*M,7,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+    doc.text(sane(t),M+2,y+4.8); y+=11; doc.setTextColor(30,40,53);
+  }
+  function linha(rot,valor){
+    checkPage();
+    doc.setFont('helvetica','bold'); doc.setTextColor(46,75,107); doc.setFontSize(8.5);
+    doc.text(sane(rot),M+2,y);
+    doc.setFont('helvetica','normal'); doc.setTextColor(30,40,53);
+    doc.text(sane(String(valor)),M+62,y);
+    y+=6;
+  }
+
+  // cabeçalho
+  doc.setFillColor(22,35,58); doc.rect(0,0,W,26,'F');
+  doc.setFillColor(232,200,90); doc.rect(0,26,W,1.3,'F');
+  doc.setTextColor(169,189,212); doc.setFont('helvetica','bold'); doc.setFontSize(8);
+  doc.text((function(){try{var n=JSON.parse(localStorage.getItem('ec_brand')||'{}').nome;return n?n.toUpperCase():'ERGOCAMPO'}catch(e){return 'ERGOCAMPO'}})(),M,11);;try{var _B=JSON.parse(localStorage.getItem('ec_brand')||'{}');if(_B.logo){var _f=_B.logo.indexOf('image/png')>-1?'PNG':'JPEG';var _h=13,_a=_B.logoAsp||3,_w=_h*_a;if(_w>48){_w=48;_h=_w/_a;}try{doc.addImage(_B.logo,_f,W-M-_w,(26-_h)/2,_w,_h);}catch(e){}}}catch(e){}
+  doc.setTextColor(255,255,255); doc.setFontSize(13);
+  doc.text('Laudo de Conforto Ambiental — Calor e Ruído',M,18);
+  doc.setTextColor(195,209,226); doc.setFont('helvetica','normal'); doc.setFontSize(8);
+  doc.text('NR-17, item 17.8.4 (conforto térmico e acústico)',M,23);
+  y=34;
+
+  secTitle('1. Identificação');
+  linha('Empresa', val('empresa'));
+  linha('CNPJ', val('cnpj'));
+  linha('Setor / posto', val('setor'));
+  linha('Atividade', val('atividade'));
+  linha('Data / período', val('data')+'   '+val('periodo'));
+  linha('Termo-higrômetro', val('equipT'));
+  linha('Decibelímetro', val('equipR'));
+
+  secTitle('2. Conforto térmico (calor)');
+  if(climatizado===true){
+    linha('Ambiente', 'Climatizado');
+    linha('Temperatura do ar', (val('tempAr')!=='—'? val('tempAr')+' °C':'—'));
+    linha('Faixa de conforto', '18 a 25 °C (17.8.4.2)');
+    linha('Umidade relativa', (val('umidPct')!=='—'? val('umidPct')+' %  ('+({verao:'40-65%, verão',inverno:'35-65%, inverno',arte:'40-55%, arte'}[(document.getElementById('estacao')||{}).value||'verao'])+' — RE ANVISA 09/2003 item 3.2 c/c 17.8.4.2)':'NÃO MEDIDA — PI'));
+    (function(){
+      const vE=velEstado();
+      const modo=document.getElementById('velModo').value;
+      linha('Velocidade do ar — modo', modo==='quant'?'Quantitativo (medição no posto)':(modo==='quali'?'Qualitativo (17.3.1.1 — inspeção e escuta)':'não avaliado'));
+      if(modo==='quant'){
+        const rs=document.getElementById('velRef');
+        linha('Referência adotada', rs.options[rs.selectedIndex].text);
+        linha('Instrumento', document.getElementById('velInstr').value==='helice'?'Anemômetro de hélice (NÃO atende à exatidão de ±0,1 m/s da RE 09/2003 NT-003 nem à ISO 7726)':'Termoanemômetro de fio quente/fio térmico');
+        linha('Velocidade medida', (val('velMed')!=='—'? val('velMed')+' m/s (1,50 m do piso, no espectro de ação do difusor · RE 09/2003, NT-003)':'—'));
+      }
+      linha('Difusor sobre o posto', tri['difusor']==='no'?'Sim':(tri['difusor']==='ok'?'Não':'—'));
+      linha('Queixa de corrente de ar', tri['queixa']==='no'?'Sim':(tri['queixa']==='ok'?'Não':'—'));
+      linha('Situação — velocidade do ar', vE.txt||'—');
+      if(modo==='quali') linha('Registro metodológico','Avaliação qualitativa nos termos do 17.3.1.1; sem medição, não há declaração de conformidade numérica.');
+    })();
+  } else if(climatizado===false){
+    linha('Ambiente', 'Não climatizado');
+    linha('Temperatura (registro)', (val('tempNat')!=='—'? val('tempNat')+' °C':'—'));
+    linha('Sem limite numérico', 'NR-17 exige medidas de controle');
+    linha('Controle de temperatura', triTxt('ctlTemp'));
+    linha('Ventilação adequada', triTxt('ctlVent'));
+    linha('Sem corrente de ar direta', triTxt('ctlCorr'));
+  } else {
+    linha('Ambiente', 'Não informado');
+  }
+  y+=1; checkPage();
+  doc.setFont('helvetica','bold');
+  doc.setTextColor.apply(doc, c.e==='ok'?[15,122,77]:(c.e==='no'?[180,35,42]:(c.e==='pi'?[127,96,0]:[97,112,127])));
+  doc.text('Veredito calor: '+c.txt, M+2, y); y+=7;
+
+  secTitle('3. Conforto acústico (ruído)');
+  linha('Referência (dB(A))', r.ref!=null? (r.ref.toFixed(0)+(ref65?'  (piso 17.8.4.1.2)':'  (referência informada)')) : '—');
+  linha('Nível medido LAeq', (val('medRuido')!=='—'? val('medRuido')+' dB(A) (Slow)':'—'));
+  y+=1; checkPage();
+  doc.setFont('helvetica','bold');
+  doc.setTextColor.apply(doc, r.e==='ok'?[15,122,77]:(r.e==='no'?[180,35,42]:[97,112,127]));
+  doc.text('Veredito ruído: '+r.txt, M+2, y); y+=9;
+
+  // veredito global
+  checkPage();
+  let ge='na', gt='PREENCHER';
+  if(c.e!=='na' && r.e!=='na'){
+    if(c.e==='no'||r.e==='no'){ ge='no'; gt='NÃO CONFORME'; }
+    else if(c.e==='pi'){ ge='pi'; gt='PENDENTE (PI)'; }
+    else { ge='ok'; gt='CONFORME'; }
+  }
+  const col = ge==='ok'?[15,122,77]:(ge==='no'?[180,35,42]:(ge==='pi'?[127,96,0]:[97,112,127]));
+  doc.setDrawColor.apply(doc,col); doc.setLineWidth(0.6);
+  doc.roundedRect(M,y,W-2*M,16,2,2,'S');
+  doc.setTextColor.apply(doc,col); doc.setFont('helvetica','bold'); doc.setFontSize(13);
+  doc.text('VEREDITO DE CONFORTO: '+gt, W/2, y+10, {align:'center'});
+  y+=24;
+
+  // assinatura
+  if(y>250){ doc.addPage(); y=30; }
+  doc.setDrawColor(120,120,120); doc.setLineWidth(0.3);
+  doc.line(M+10,y,M+90,y);
+  doc.setFontSize(8); doc.setTextColor(97,112,127); doc.setFont('helvetica','normal');
+  doc.text('Responsável técnico',M+10,y+5);
+  doc.text(sane(val('resp')+'   '+val('registro')),M+10,y+9);
+  doc.line(W-M-70,y,W-M-10,y);
+  doc.text('Data: '+val('data'),W-M-70,y+5);
+
+  // rodapé
+  const total=doc.internal.getNumberOfPages();
+  for(let i=1;i<=total;i++){
+    doc.setPage(i);
+    doc.setFontSize(7); doc.setTextColor(150);
+    doc.text((function(){try{var b=JSON.parse(localStorage.getItem('ec_brand')||'{}');var s=b.nome||'ErgoCampo';if(b.reg)s+=' \u00b7 '+b.reg;return s}catch(e){return 'ErgoCampo'}})()+' · Laudo de conforto ambiental · NR-17',W/2,290,{align:'center'});
+    doc.text('Pág. '+i+'/'+total,W-M,290,{align:'right'});
+  }
+
+  const nome=(val('setor')!=='—'?val('setor'):'laudo').replace(/[^\w]/g,'_');
+  doc.save('laudo_conforto_'+nome+'.pdf');
+}
+
+function limpar(){
+  if(!confirm('Apagar todos os dados preenchidos?'))return;
+  document.querySelectorAll('input').forEach(i=>{ if(i.type==='checkbox')i.checked=false; else i.value=''; });
+  const amb=document.getElementById('ambiente'); if(amb) amb.value='';
+  climatizado=null; ref65=false;
+  Object.keys(tri).forEach(k=>delete tri[k]);
+  document.querySelectorAll('.tri button, #tgClima button').forEach(b=>b.className='');
+  document.getElementById('blocoClima').style.display='none';
+  document.getElementById('blocoNat').style.display='none';
+  recalc();
+}
+
+recalc();
+
+/* ===== Integração ErgoCampo · GHE ativo ===== */
+function _badgeTxt(id){ const el=document.getElementById(id); const b=el&&el.querySelector('.badge'); return b?b.textContent.trim():''; }
+window.ecSalvarNoGhe=function(){
+  if(typeof recalc==='function') recalc();
+  const glob=document.getElementById('vGlobalR').textContent.trim();
+  if(!glob||/preencha/i.test(glob)){ alert('Preencha os dados antes de salvar no GHE (PENDENTE/PI pode ser salvo — é resultado legítimo).'); return; }
+  const v=id=>{const e=document.getElementById(id);return e&&e.value?e.value.trim():'';};
+  EC.salvarResultado(EC.ctxId(),'conforto',{
+    tempAr:v('tempAr'), tempNat:v('tempNat'), ruidoMedido:v('medRuido'), ruidoRef:v('refRuido'),
+    umid:v('umidPct'), umidEstacao:((document.getElementById('estacao')||{}).value||'verao'), velModo:v('velModo'), velRef:(document.getElementById('velRef').options[document.getElementById('velRef').selectedIndex]||{}).text||'', velInstr:v('velInstr'), velMed:v('velMed'),
+    difusor:(tri['difusor']==='no'?'Sim':(tri['difusor']==='ok'?'Não':'')), queixa:(tri['queixa']==='no'?'Sim':(tri['queixa']==='ok'?'Não':'')),
+    umidSit:(umidEstado().txt||''), velSit:(velEstado().txt||''),
+    ruidoInstr:v('ruidoInstr'), ruidoCert:v('ruidoCert'), termoInstr:v('termoInstr'), termoCert:v('termoCert'),
+    calor:_badgeTxt('vCalor'), ruido:_badgeTxt('vRuido'), global:glob
+  });
+  EC.salvouEVoltar('Conforto (calor e ruído) salvo no GHE.','Continuar medindo aqui');
+};
+(function(){
+  const c=EC.aplicarContexto({empresa:'empresa',setor:'setor',data:'data',resp:'resp'});
+  if(c) EC.faixaContexto(c,'💾 Salvar no GHE');
+  else EC.ofertaVinculo();
+})();
+</script>
+</body>
+</html>
